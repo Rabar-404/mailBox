@@ -9,6 +9,7 @@ RUN apt-get install -y libssl-dev \
     git \
     fish \
     gdb \
-    libcurl4-openssl-dev
+    libcurl4-openssl-dev \
+    xdg-utils
 
 WORKDIR /workspace

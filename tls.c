@@ -6,6 +6,9 @@
 #include <string.h>
 #include <sys/socket.h>
 #include <curl/curl.h>
+#include "tcp.h"
+
+#define BUFFERSIZE 4096
 
 SSL *tls_handshake(int sockfd) {
     SSL_CTX *config = SSL_CTX_new(TLS_client_method());
@@ -61,25 +64,31 @@ int tls_send(SSL *ssl, char *message) {
 
 int GoogleAuthentication(SSL *ssl, char *account, char *accessToken) {
 
-    CURL *curl = curl_easy_init();
-    if (curl == NULL) {
-        return 1;
-    } else {
-        CURLcode result;
-        curl_easy_setopt(curl, CURLOPT_URL, "https://accounts.google.com/o/oauth2/auth?client_id=93409216094-boh7jt4f70ll96t5gtfboujembvoevjl.apps.googleusercontent.com&redirect_uri=http://localhos:8080/t&response_type=code&scope=https://mail.google.com/");
-        result = curl_easy_perform(curl);
-
-        if (result != CURLE_OK) {
-            fprintf(stderr, "Google authentication failed\n");
-            return 1;
-        }
-
-        curl_easy_cleanup(curl);
+    char buf[BUFFERSIZE] = {0};
+    uint16_t port = 8080;
+    
+    char *params[] = {
+        "https://accounts.google.com/o/oauth2/auth?"
+        "client_id=93409216094-boh7jt4f70ll96t5gtfboujembvoevjl.apps.googleusercontent.com"
+        "&redirect_uri=http://localhost:8080/"
+        "&response_type=code"
+        "&scope=https://mail.google.com/",
+        NULL
+    };
+    
+    pthread_t thread = tcp_async_listen(buf, BUFFERSIZE,  port);
+    char url[1024] = {0};
+    for (int i = 0; params[i] != NULL; i++) {
+        strcat(url, params[i]);
     }
+    printf("command: %s\n", url);
+    char buffer[1024];
+    snprintf(buffer, 1035, "xdg-open \"%s\"", url);
+    system(buffer);
 
 
-
-
+    pthread_join(thread, NULL);
+    printf("Received content: %s\n", buf);
 
 
 
