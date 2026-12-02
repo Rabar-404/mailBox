@@ -16,7 +16,7 @@
 struct thread_args {
     char *buffer;
     ssize_t size;
-    uint16_t port;
+    uint16_t *port;
 };
 
 static void *listen_port(void *args);
@@ -65,7 +65,7 @@ int tcp_handshake(char *hostName, char *portNumber) {
  * Listen to a port asynchously
  * @return pthread_t thread id on successful, -1 on failure
  */
-pthread_t tcp_async_listen(char *buffer, ssize_t size, uint16_t port) {
+pthread_t tcp_async_listen(char *buffer, ssize_t size, uint16_t *port) {
 
 
 
@@ -73,8 +73,8 @@ pthread_t tcp_async_listen(char *buffer, ssize_t size, uint16_t port) {
     struct thread_args *args = malloc(sizeof(struct thread_args));
 
     args->buffer = buffer;
-    args->port = port;
     args->size = size;
+    args->port = port;
 
 
     pthread_t thread_num;
@@ -106,15 +106,23 @@ static void *listen_port(void *args) {
 
     struct sockaddr_in address = {
         .sin_family = AF_INET,
-        .sin_port = htons(arg.port),
+        .sin_port = htons(0),
         .sin_addr.s_addr = htonl(INADDR_ANY)
     };
 
     if (bind(serverfd, (const struct sockaddr*)&address, sizeof(address)) < 0) {
-        perror("Bind failed\n");
+        perror("Bind failed");
         close(serverfd);
         return NULL;
     }
+
+    socklen_t len = sizeof(address);
+    if (getsockname(serverfd, (struct sockaddr *)&address, &len) < 0) {
+        perror("getsockname");
+        close(serverfd);
+        return NULL;
+    }
+    uint16_t port = ntohs(address.sin_port);
 
     if (listen(serverfd, 5) < 0) {
         perror("Listen failed");
@@ -122,8 +130,8 @@ static void *listen_port(void *args) {
         return NULL;
     }
 
-
-    printf("Listening on http://localhost:%d\n", arg.port);
+    *(arg.port) = port;
+    printf("Listening on http://localhost:%d\n", port);
 
     int client_fd = accept(serverfd, NULL, NULL);
     if (client_fd < 0) {

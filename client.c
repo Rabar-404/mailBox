@@ -37,7 +37,7 @@ int handshake(char *hostName, char *portNumber) {
     tls_send(ssl, "EHLO localhost\t\n");
     printTLSMsg(ssl);
 
-    GoogleAuthentication(ssl, "j212246541@gmail.com", "123");
+    GoogleAuthentication(ssl, "j212246541@gmail.com");
 
 
     SSL_shutdown(ssl);

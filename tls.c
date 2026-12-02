@@ -62,21 +62,29 @@ int tls_send(SSL *ssl, char *message) {
     return 0;
 }
 
-int GoogleAuthentication(SSL *ssl, char *account, char *accessToken) {
+int GoogleAuthentication(SSL *ssl, char *account) {
 
     char buf[BUFFERSIZE] = {0};
-    uint16_t port = 8080;
     
-    char *params[] = {
-        "https://accounts.google.com/o/oauth2/auth?"
-        "client_id=93409216094-boh7jt4f70ll96t5gtfboujembvoevjl.apps.googleusercontent.com"
-        "&redirect_uri=http://localhost:8080/"
-        "&response_type=code"
+    uint16_t port = 0;
+    pthread_t thread = tcp_async_listen(buf, BUFFERSIZE, &port);
+
+    while (port == 0) {
+
+    }
+
+    char host_uri[1024];
+    snprintf(host_uri, 1024, "&redirect_uri=http://localhost:%d/", port);
+
+        char *params[] = {
+        "https://accounts.google.com/o/oauth2/auth?",
+        "client_id=93409216094-boh7jt4f70ll96t5gtfboujembvoevjl.apps.googleusercontent.com",
+        host_uri,
+        "&response_type=code",
         "&scope=https://mail.google.com/",
         NULL
     };
-    
-    pthread_t thread = tcp_async_listen(buf, BUFFERSIZE,  port);
+
     char url[1024] = {0};
     for (int i = 0; params[i] != NULL; i++) {
         strcat(url, params[i]);
@@ -90,11 +98,18 @@ int GoogleAuthentication(SSL *ssl, char *account, char *accessToken) {
     pthread_join(thread, NULL);
     printf("Received content: %s\n", buf);
 
+    char accessToken[BUFFERSIZE];
+    char *start = strstr(buf, "code=") + strlen("code=");
+    size_t length = strcspn(start, "&");
+    strncpy(accessToken, start, length);
+    accessToken[length] = '\0';
+
+
+    printf("Access Token: %s\n", accessToken);
 
 
 
-
-    char credential[2048];
+    char credential[5000];
     sprintf(credential, "user=%s^Aauth=Bearer %s^A^A", account, accessToken);
 
     char encodedCredential[2048];
