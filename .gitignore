@@ -3,6 +3,7 @@
 !*.c
 !.h
 !Makefile
+!README.md
 !.vscode
 !.vscode/*
 !.devcontainer
